@@ -9,12 +9,14 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
 import django
 django.setup()
+print("SEED: Django initialized", flush=True)
 
 from django.contrib.auth import get_user_model
 from rest_framework.authtoken.models import Token
 from workspace.models import ActivityEvent, Client, Project, RevenueEntry, Task
 
 User = get_user_model()
+print("SEED: starting account setup", flush=True)
 demo_user, _ = User.objects.get_or_create(
     username="demo",
     defaults={"email": "demo@asterloom27.example"},
@@ -32,6 +34,7 @@ viewer_user.email = "viewer@asterloom27.example"
 viewer_user.set_password("AsterloomViewer!2026")
 viewer_user.save()
 Token.objects.get_or_create(user=viewer_user)
+print("SEED: accounts and tokens ready", flush=True)
 
 if (
     "--reset" not in sys.argv
@@ -45,6 +48,7 @@ for model in (ActivityEvent, RevenueEntry, Client, Project, Task):
     model.objects.filter(owner__isnull=True).delete()
     model.objects.filter(owner=demo_user).delete()
 
+print("SEED: clearing previous demo records", flush=True)
 clients = [
     ("Taylor Bennett", "Alder & Row", "taylor.bennett@alderandrow.example", "TB", "violet"),
     ("Morgan Ellis", "Cedarline Systems", "morgan.ellis@cedarline.example", "ME", "blue"),
@@ -57,6 +61,7 @@ for name, company, email, initials, color in clients:
         initials=initials, color=color,
     )
 
+print("SEED: clients created", flush=True)
 projects = [
     ("Website redesign", "Alder & Row", "In progress", 72, date(2026, 12, 4), "violet"),
     ("Client finance portal", "Cedarline Systems", "In review", 88, date(2026, 12, 8), "blue"),
@@ -69,6 +74,7 @@ for name, client, status, progress, due_date, color in projects:
         progress=progress, due_date=due_date, color=color,
     )
 
+print("SEED: projects created", flush=True)
 tasks = [
     ("Finalize homepage wireframes", "Website redesign", "High", "In progress", date(2026, 11, 28)),
     ("Review API documentation", "Client finance portal", "Medium", "Todo", date(2026, 11, 29)),
@@ -82,6 +88,7 @@ for title, project, priority, status, due_date in tasks:
         priority=priority, status=status, due_date=due_date,
     )
 
+print("SEED: tasks created", flush=True)
 today = date.today()
 monthly_amounts = [Decimal("12800"), Decimal("13800"), Decimal("14250"), Decimal("15900"),
                    Decimal("16400"), Decimal("17250"), Decimal("18100"), Decimal("18750"),
@@ -97,6 +104,7 @@ for offset, amount in enumerate(reversed(monthly_amounts)):
         occurred_on=month_start,
     )
 
+print("SEED: revenue entries created", flush=True)
 events = [
     ("Workspace seeded", "Sample projects, clients, tasks and revenue are ready.", "project"),
     ("Project created", "Website redesign  -  Alder & Row", "project"),
@@ -107,6 +115,7 @@ for title, detail, category in events:
     ActivityEvent.objects.create(owner=demo_user, title=title, detail=detail, category=category)
 
 # Give public visitors an isolated copy of the sample workspace.
+print("SEED: activity events created; cloning viewer workspace", flush=True)
 for model in (ActivityEvent, RevenueEntry, Client, Project, Task):
     model.objects.filter(owner=viewer_user).delete()
     for record in model.objects.filter(owner=demo_user):
@@ -115,5 +124,6 @@ for model in (ActivityEvent, RevenueEntry, Client, Project, Task):
         duplicate.owner = viewer_user
         duplicate.save()
 
-print("ASTERLOOM 27 demo workspace seeded.")
+print("SEED: viewer workspace cloned", flush=True)
+print("ASTERLOOM 27 demo workspace seeded.", flush=True)
 print("Public read-only demo: viewer / AsterloomViewer!2026")
