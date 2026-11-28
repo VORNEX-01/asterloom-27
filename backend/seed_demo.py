@@ -34,12 +34,30 @@ viewer_user.email = "viewer@asterloom27.example"
 viewer_user.set_password("AsterloomViewer!2026")
 viewer_user.save()
 Token.objects.get_or_create(user=viewer_user)
+
+admin_password = os.getenv("VORNEX_ADMIN_PASSWORD", "").strip()
+admin_user = None
+if admin_password:
+    admin_user, _ = User.objects.get_or_create(
+        username="vornex-01",
+        defaults={"email": "vornex-01@asterloom27.example"},
+    )
+    admin_user.email = "vornex-01@asterloom27.example"
+    admin_user.set_password(admin_password)
+    admin_user.is_staff = True
+    admin_user.is_superuser = True
+    admin_user.save()
+    Token.objects.get_or_create(user=admin_user)
+    print("SEED: private admin account and token ready", flush=True)
+else:
+    print("SEED: VORNEX_ADMIN_PASSWORD is not configured; private admin account skipped", flush=True)
 print("SEED: accounts and tokens ready", flush=True)
 
 if (
     "--reset" not in sys.argv
     and Project.objects.filter(owner=demo_user).exists()
     and Project.objects.filter(owner=viewer_user).exists()
+    and (admin_user is None or Project.objects.filter(owner=admin_user).exists())
 ):
     print("Sample workspaces already exist; skipping seed. Use --reset to rebuild.")
     raise SystemExit(0)
@@ -125,5 +143,15 @@ for model in (ActivityEvent, RevenueEntry, Client, Project, Task):
         duplicate.save()
 
 print("SEED: viewer workspace cloned", flush=True)
+
+if admin_user is not None:
+    for model in (ActivityEvent, RevenueEntry, Client, Project, Task):
+        model.objects.filter(owner=admin_user).delete()
+        for record in model.objects.filter(owner=demo_user):
+            duplicate = copy(record)
+            duplicate.pk = None
+            duplicate.owner = admin_user
+            duplicate.save()
+    print("SEED: private admin workspace cloned", flush=True)
 print("ASTERLOOM 27 demo workspace seeded.", flush=True)
 print("Public read-only demo: viewer / AsterloomViewer!2026")
